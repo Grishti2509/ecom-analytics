@@ -30,3 +30,19 @@ print(table.sort_values("volatility", ascending=False).head(10))
 
 table.to_csv("outputs/inventory_params.csv")
 print("\nsaved outputs/inventory_params.csv")
+
+# ---- group by predictability ----
+table["demand_type"] = pd.cut(
+    table["volatility"],
+    bins=[0, 1, 2, float("inf")],
+    labels=["steady", "variable", "erratic"],
+)
+
+print("\n--- how many products of each type ---")
+print(table["demand_type"].value_counts())
+
+print("\n--- averages per type ---")
+print(table.groupby("demand_type", observed=True)[
+      ["avg_daily", "safety_stock", "reorder_point"]].mean().round(1))
+
+table.to_csv("outputs/inventory_params.csv")
