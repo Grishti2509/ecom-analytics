@@ -36,8 +36,8 @@ def safety_stock_and_rop(demand, lead_time=7, service_level=0.95, cap_percentile
     safety = z * sigma_d * np.sqrt(lead_time)
     rop = d_bar * lead_time + safety
     return {
-        "avg_daily": d_bar,
-        "std_daily": sigma_d,
+        "avg_demand": d_bar,
+        "std_demand": sigma_d,
         "safety_stock": safety,
         "reorder_point": rop,
     }
@@ -52,3 +52,10 @@ def daily_demand_table(sales):
     table = sales.groupby([day, sales["sku"]])[
         "quantity"].sum().unstack(fill_value=0)
     return table.reindex(calendar, fill_value=0)
+
+
+def weekly_demand_table(sales):
+    """Units sold per full week for every SKU: rows = weeks, columns = SKUs."""
+    daily = daily_demand_table(sales)
+    weekly = daily.resample("W").sum()
+    return weekly.iloc[1:-1]          # drop the partial first and last weeks
