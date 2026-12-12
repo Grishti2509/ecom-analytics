@@ -19,11 +19,17 @@ Built with Pandas, NumPy and Matplotlib. A Django dashboard is in progress.
 
 ## Key findings (UCI Online Retail data, Dec 2010 to Dec 2011)
 
-- [831] of [3,786] products ([22]%) make 80% of revenue.
-- The top 10% of customers bring in about [60]% of revenue.
-- Backtest: at about £[75]k a year in holding cost, the dynamic policy supplied
-  [80]% of demand, against about [61]% for a fixed-buffer rule at the same cost.
-- [Add one finding about cohort retention, in your own words.]
+- 831 of 3,786 products (22%) make 80% of revenue, and the top 10% of products
+  make about 60%.
+- Customer revenue is just as concentrated: the top 10% of customers bring in
+  about 60% of revenue, and the "Champions" segment (26% of customers) brings in 68%.
+- Backtest: at about £73k a year in holding cost, the dynamic reorder policy
+  supplied 80% of demand, against about 63% for a fixed-buffer rule at the same
+  cost (interpolated between 2 and 3 weeks of buffer). A fixed rule needed about
+  twice the cost to reach 71%.
+- Cohort retention: about 14% to 24% of new customers order again in their second
+  month, and roughly 20% to 27% are still buying in later months. Retention rises
+  for every cohort in November, so the calendar matters as well as customer age.
 
 ## Project layout
 
