@@ -41,3 +41,14 @@ def safety_stock_and_rop(demand, lead_time=7, service_level=0.95, cap_percentile
         "safety_stock": safety,
         "reorder_point": rop,
     }
+
+
+def daily_demand_table(sales):
+    """Units sold per trading day for EVERY SKU: rows = days, columns = SKUs."""
+    day = sales["order_date"].dt.normalize()
+    calendar = pd.date_range(day.min(), day.max(), freq="D")
+    calendar = calendar[calendar.day_of_week != SATURDAY]
+
+    table = sales.groupby([day, sales["sku"]])[
+        "quantity"].sum().unstack(fill_value=0)
+    return table.reindex(calendar, fill_value=0)

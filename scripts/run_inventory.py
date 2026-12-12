@@ -1,18 +1,32 @@
 import pandas as pd
 from ecom.cleaning import load_and_clean
-from ecom.inventory import daily_demand, safety_stock_and_rop
+from ecom.inventory import daily_demand_table, safety_stock_and_rop
 
 sales = load_and_clean("data/raw/data.csv")
-
-# The 10 products with the most revenue
-top_skus = sales.groupby("sku")["revenue"].sum(
-).sort_values(ascending=False).head(10).index
+demand_table = daily_demand_table(sales)      # built once, for all products
 
 rows = []
-for sku in top_skus:
-    result = safety_stock_and_rop(daily_demand(sales, sku))
+for sku in demand_table.columns:
+    demand = demand_table[sku]
+    selling_days = int((demand > 0).sum())
+    if selling_days < 30:          # not enough history to trust
+        continue
+    result = safety_stock_and_rop(demand)
     result["sku"] = sku
+    result["selling_days"] = selling_days
     rows.append(result)
 
-table = pd.DataFrame(rows).set_index("sku").round(1)
-print(table)
+table = pd.DataFrame(rows).set_index("sku")
+table["volatility"] = table["std_daily"] / table["avg_daily"]
+table = table.round(1)
+
+print("products analysed:", len(table), "of", sales["sku"].nunique())
+
+print("\n--- 10 highest reorder points ---")
+print(table.sort_values("reorder_point", ascending=False).head(10))
+
+print("\n--- 10 most volatile products ---")
+print(table.sort_values("volatility", ascending=False).head(10))
+
+table.to_csv("outputs/inventory_params.csv")
+print("\nsaved outputs/inventory_params.csv")
