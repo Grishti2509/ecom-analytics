@@ -20,7 +20,13 @@ def daily_demand(sales, sku):
 def safety_stock_and_rop(demand, lead_time=7, service_level=0.95, cap_percentile=99):
     """Return average, std, safety stock and reorder point for a demand series."""
     values = np.asarray(demand, dtype=float)
-    cap = np.percentile(values, cap_percentile)
+    selling_days = values[values > 0]            # only days that had sales
+
+    if selling_days.size == 0:                   # product never sold
+        return {"avg_daily": 0.0, "std_daily": 0.0,
+                "safety_stock": 0.0, "reorder_point": 0.0}
+
+    cap = np.percentile(selling_days, cap_percentile)
     capped = np.clip(values, None, cap)
 
     d_bar = capped.mean()
