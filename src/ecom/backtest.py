@@ -5,10 +5,11 @@ from statistics import NormalDist
 START = 8   # first week we simulate (needs some history before it)
 
 
-def static_policy(demand, lead_time=1):
-    """Fixed rule set once from the first weeks and never updated. No safety stock."""
+def static_policy(demand, lead_time=1, extra_weeks=0):
+    """Fixed rule set once from the first weeks and never updated.
+    extra_weeks = extra weeks of average demand kept as a buffer."""
     base = demand.iloc[:START].mean()
-    rop = np.full(len(demand), base * lead_time)
+    rop = np.full(len(demand), base * (lead_time + extra_weeks))
     order_up_to = rop + base
     return rop, order_up_to
 
