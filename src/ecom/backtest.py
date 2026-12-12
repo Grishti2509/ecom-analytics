@@ -2,22 +2,27 @@
 import numpy as np
 from statistics import NormalDist
 
-START = 8   # first week we simulate (needs some history before it)
+START = 12   # first week we simulate (the 8-week forecasts need history first)
 
 
 def static_policy(demand, lead_time=1, extra_weeks=0):
-    """Fixed rule set once from the first weeks and never updated.
-    extra_weeks = extra weeks of average demand kept as a buffer."""
+    """Fixed rule set once from the first weeks and never updated. No safety stock."""
     base = demand.iloc[:START].mean()
     rop = np.full(len(demand), base * (lead_time + extra_weeks))
     order_up_to = rop + base
     return rop, order_up_to
 
 
-def dynamic_policy(demand, lead_time=1, service_level=0.95):
+def _forecast(demand, window, use_median):
+    """Forecast for each week from the `window` weeks before it (past only)."""
+    rolling = demand.shift(1).rolling(window)
+    return rolling.median() if use_median else rolling.mean()
+
+
+def dynamic_policy(demand, lead_time=1, service_level=0.95, window=4, use_median=False):
     """Reorder point recalculated every week from the past only."""
     z = NormalDist().inv_cdf(service_level)
-    forecast = demand.shift(1).rolling(4).mean()
+    forecast = _forecast(demand, window, use_median)
     errors = demand - forecast
     sigma = errors.shift(1).expanding(min_periods=4).std()
     rop = (forecast * lead_time + z * sigma * np.sqrt(lead_time)).to_numpy()
@@ -64,11 +69,12 @@ def simulate(demand, rop, order_up_to, lead_time=1):
     }
 
 
-def next_week_targets(demand, lead_time=1, service_level=0.95):
+def next_week_targets(demand, lead_time=1, service_level=0.95, window=4, use_median=False):
     """Forecast, reorder point and order-up-to level for the coming week."""
     z = NormalDist().inv_cdf(service_level)
-    forecast = demand.shift(1).rolling(4).mean()
+    forecast = _forecast(demand, window, use_median)
     sigma = (demand - forecast).dropna().std()
-    next_forecast = demand.iloc[-4:].mean()
+    last = demand.iloc[-window:]
+    next_forecast = last.median() if use_median else last.mean()
     rop = next_forecast * lead_time + z * sigma * np.sqrt(lead_time)
     return next_forecast, rop, rop + next_forecast
