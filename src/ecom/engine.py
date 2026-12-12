@@ -65,3 +65,11 @@ def build_reorder_table(sales, lead_time=1, service_level=0.98, window=8,
             "revenue": revenue[sku],
         })
     return pd.DataFrame(rows).set_index("sku")
+
+
+def products_for_revenue_share(sales, share=0.8):
+    """How many products (best sellers first) it takes to reach `share` of revenue."""
+    revenue = sales.groupby(
+        "sku")["revenue"].sum().sort_values(ascending=False)
+    cumulative = revenue.cumsum() / revenue.sum()
+    return int((cumulative < share).sum() + 1), len(revenue)

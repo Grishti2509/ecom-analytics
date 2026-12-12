@@ -5,6 +5,7 @@ import numpy as np
 import pandas as pd
 from matplotlib.colors import LinearSegmentedColormap
 from matplotlib.figure import Figure
+from ecom.engine import products_for_revenue_share
 
 BLUE, ORANGE = "#257de0", "#f47230"
 INK, MUTED, GRID = "#191919", "#666666", "#e6e6e6"
@@ -99,6 +100,42 @@ def cohort_heatmap(retention):
     cbar.outline.set_visible(False)
     cbar.ax.tick_params(colors=MUTED, length=0)
     cbar.set_label("Share of cohort still buying", color=MUTED)
+
+    fig.tight_layout()
+    return fig_to_png(fig)
+
+
+def pareto_chart(sales):
+    """Cumulative share of revenue as products are added, best sellers first."""
+    revenue = sales.groupby(
+        "sku")["revenue"].sum().sort_values(ascending=False)
+    cumulative = revenue.cumsum() / revenue.sum()
+
+    n80, n_products = products_for_revenue_share(sales, 0.8)
+    share80 = n80 / n_products * 100
+
+    x = np.arange(1, n_products + 1) / n_products * \
+        100      # % of products, best first
+    y = cumulative.to_numpy() * 100
+
+    fig = Figure(figsize=(10, 5.5))
+    ax = fig.subplots()
+    ax.plot(x, y, color=BLUE, linewidth=2)
+    ax.axhline(80, color=MUTED, linestyle="--", linewidth=1)
+    ax.plot([share80, share80], [0, 80],
+            color=MUTED, linestyle="--", linewidth=1)
+    ax.annotate(f"{share80:.0f}% of products\nmake 80% of revenue",
+                xy=(share80, 80), xytext=(share80 + 12, 62),
+                arrowprops=dict(arrowstyle="-", color=MUTED), color=INK)
+
+    ax.set_title("Revenue is concentrated in a minority of products",
+                 loc="left", color=INK, fontsize=14)
+    ax.set_xlabel(
+        "Products, ranked by revenue (% of all products)", color=MUTED)
+    ax.set_ylabel("Cumulative share of revenue (%)", color=MUTED)
+    ax.set_xlim(0, 100)
+    ax.set_ylim(0, 100)
+    _tidy(ax)
 
     fig.tight_layout()
     return fig_to_png(fig)
