@@ -1,6 +1,9 @@
 """Charts drawn into memory, so a web page can serve them without saving files."""
 from io import BytesIO
 
+import numpy as np
+import pandas as pd
+from matplotlib.colors import LinearSegmentedColormap
 from matplotlib.figure import Figure
 
 BLUE, ORANGE = "#257de0", "#f47230"
@@ -53,5 +56,49 @@ def demand_chart(demand, sku):
     _tidy(ax)
 
     fig.autofmt_xdate()
+    fig.tight_layout()
+    return fig_to_png(fig)
+
+
+def cohort_heatmap(retention):
+    """Heatmap of cohort retention. Rows = first-order month, columns = months since."""
+    heat = retention.drop(
+        columns=0)          # month 0 is always 100%, it would swamp the colours
+    heat.index = heat.index.astype(str)
+
+    cmap = LinearSegmentedColormap.from_list("blues", ["#cce3fd", "#0e3d7e"])
+    # grey = month hasn't happened yet
+    cmap = cmap.with_extremes(bad="#f2f2f2")
+
+    fig = Figure(figsize=(11, 6))
+    ax = fig.subplots()
+    im = ax.imshow(np.ma.masked_invalid(heat.to_numpy()), cmap=cmap,
+                   vmin=0, vmax=0.5, aspect="auto")
+
+    ax.set_xticks(range(heat.shape[1]))
+    ax.set_xticklabels(heat.columns, color=MUTED)
+    ax.set_yticks(range(heat.shape[0]))
+    ax.set_yticklabels(heat.index, color=MUTED)
+
+    for i in range(heat.shape[0]):
+        for j in range(heat.shape[1]):
+            value = heat.iat[i, j]
+            if pd.notna(value):
+                ax.text(j, i, f"{value:.0%}", ha="center", va="center", fontsize=8,
+                        color="white" if value > 0.3 else INK)
+
+    ax.set_title("Cohort retention: share of each month's new customers who come back",
+                 loc="left", color=INK, fontsize=14)
+    ax.set_xlabel("Months since first order", color=MUTED)
+    ax.set_ylabel("First-order month", color=MUTED)
+    ax.tick_params(length=0)
+    for side in ax.spines.values():
+        side.set_visible(False)
+
+    cbar = fig.colorbar(im, ax=ax, format="{x:.0%}")
+    cbar.outline.set_visible(False)
+    cbar.ax.tick_params(colors=MUTED, length=0)
+    cbar.set_label("Share of cohort still buying", color=MUTED)
+
     fig.tight_layout()
     return fig_to_png(fig)

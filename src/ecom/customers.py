@@ -41,3 +41,22 @@ def segment(row):
     if r <= 2 and f <= 2:
         return "Hibernating"
     return "New or promising"      # recent, but few orders so far
+
+
+def cohort_retention(sales, drop_partial_last_month=True):
+    """Share of each first-order-month cohort still buying 0, 1, 2... months later."""
+    known = sales.dropna(subset=["customer_id"]).copy()
+
+    # The last month is usually incomplete, which would look like customers vanishing
+    last = known["order_date"].max()
+    if drop_partial_last_month and last.day != last.days_in_month:
+        known = known[known["order_date"] < last.to_period("M").start_time]
+
+    first = known.groupby("customer_id")["order_date"].transform("min")
+    known["cohort_month"] = first.dt.to_period("M")
+    known["months_since"] = ((known["order_date"].dt.year - first.dt.year) * 12
+                             + (known["order_date"].dt.month - first.dt.month))
+
+    counts = (known.groupby(["cohort_month", "months_since"])["customer_id"]
+              .nunique().unstack())
+    return counts.div(counts[0], axis=0)
