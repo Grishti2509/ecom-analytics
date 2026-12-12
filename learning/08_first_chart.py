@@ -13,6 +13,9 @@ demand = weekly_demand_table(sales)[SKU]
 avg = demand.mean()
 std = demand.std()
 
+ORANGE = "#f47230"
+rolling = demand.rolling(window=4).mean()   # average of the last 4 weeks
+
 # fig is the whole picture, ax is the plotting area inside it
 fig, ax = plt.subplots(figsize=(10, 5))
 
@@ -20,13 +23,12 @@ fig, ax = plt.subplots(figsize=(10, 5))
 ax.fill_between(demand.index, max(avg - std, 0), avg + std,
                 color=BLUE, alpha=0.12, linewidth=0)
 # Dashed line = average
-ax.axhline(avg, color=MUTED, linestyle="--", linewidth=1)
-# The demand itself
-ax.plot(demand.index, demand.values, color=BLUE, linewidth=2)
-
-# Label the average directly on the chart
-ax.annotate("average", xy=(demand.index[0], avg), xytext=(0, 5),
-            textcoords="offset points", color=MUTED, fontsize=10)
+ax.axhline(avg, color=MUTED, linestyle="--", linewidth=1, label="Year average")
+ax.plot(demand.index, demand.values, color=BLUE,
+        linewidth=2, label="Weekly demand")
+ax.plot(rolling.index, rolling.values, color=ORANGE,
+        linewidth=2, label="4-week rolling average")
+ax.legend(frameon=False, loc="upper left", labelcolor=MUTED)
 
 # Titles and labels
 ax.set_title(
