@@ -59,4 +59,16 @@ def simulate(demand, rop, order_up_to, lead_time=1):
         "stockout_weeks": stockout_weeks,
         "fill_rate": 1 - units_short / demand.sum(),
         "avg_stock": stock_after.mean(),
+        "end_stock": stock,
+        "end_on_order": on_order,
     }
+
+
+def next_week_targets(demand, lead_time=1, service_level=0.95):
+    """Forecast, reorder point and order-up-to level for the coming week."""
+    z = NormalDist().inv_cdf(service_level)
+    forecast = demand.shift(1).rolling(4).mean()
+    sigma = (demand - forecast).dropna().std()
+    next_forecast = demand.iloc[-4:].mean()
+    rop = next_forecast * lead_time + z * sigma * np.sqrt(lead_time)
+    return next_forecast, rop, rop + next_forecast
