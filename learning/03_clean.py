@@ -35,13 +35,17 @@ print("cancellations kept aside:", len(cancellations))
 sales = sales[(sales["quantity"] > 0) & (sales["unit_price"] > 0)].copy()
 print("valid sales rows:", len(sales))
 
-# 7. New column: revenue per row
+# 7. Keep only real products: their codes start with 5 digits
+sales = sales[sales["sku"].str.match(r"^\d{5}")].copy()
+print("after removing non-product codes:", len(sales))
+
+# 8. New column: revenue per row
 sales["revenue"] = sales["quantity"] * sales["unit_price"]
 
-# 8. Customer ID as whole number (blanks stay blank)
+# 9. Customer ID as whole number (blanks stay blank)
 sales["customer_id"] = sales["customer_id"].astype("Int64")
 
-# 9. Save the cleaned table
+# 10. Save the cleaned table
 sales.to_csv("data/processed/sales_clean.csv", index=False)
 print("saved", len(sales), "rows")
 print(sales.head())
