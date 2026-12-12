@@ -6,3 +6,4 @@ data/raw/*.csv
 data/processed/*
 outputs/
 db.sqlite3
+*.egg-info/
