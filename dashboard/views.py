@@ -56,8 +56,20 @@ def reorder_list(request):
 
     # most urgent flag first, then biggest revenue first
     rows.sort(key=lambda r: (FLAG_ORDER[r["flag"]], -r["revenue"]))
-
-    return render(request, "dashboard/reorder_list.html", {"rows": rows})
+    flag = request.GET.get("flag", "")
+    abc = request.GET.get("abc", "")
+    if flag:
+        rows = [r for r in rows if r["flag"] == flag]
+    if abc:
+        rows = [r for r in rows if r["abc"] == abc]
+    context = {
+        "rows": rows,
+        "flag": flag,
+        "abc": abc,
+        "flag_choices": list(FLAG_ORDER),
+        "abc_choices": ["A", "B", "C"],
+    }
+    return render(request, "dashboard/reorder_list.html", context)
 
 
 def pareto_png(request):
