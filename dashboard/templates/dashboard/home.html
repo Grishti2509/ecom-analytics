@@ -17,5 +17,8 @@
     {% endfor %}
   </div>
 
+  <h2>Where the revenue comes from</h2>
+  <img class="chart" src="{% url 'pareto_png' %}" alt="Pareto chart of product revenue">
+
   <p><a class="button" href="{% url 'reorder_list' %}">View full reorder list &rarr;</a></p>
   {% endblock %}

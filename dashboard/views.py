@@ -4,14 +4,22 @@ from django.shortcuts import render
 
 from ecom.cleaning import load_and_clean
 from ecom.engine import build_reorder_table
+from django.http import HttpResponse
+
+from ecom.charts import pareto_chart
 
 FLAG_ORDER = {"Reorder now": 0, "At risk": 1, "OK": 2}
 
 
-def _demo_table():
-    """Load the demo dataset and run the engine. Returns (sales, table)."""
+def _demo_sales():
+    """Load and clean the demo dataset."""
     path = settings.BASE_DIR / "data" / "demo" / "demo_orders.csv"
-    sales = load_and_clean(path)
+    return load_and_clean(path)
+
+
+def _demo_table():
+    """Run the engine on the demo dataset. Returns (sales, table)."""
+    sales = _demo_sales()
     return sales, build_reorder_table(sales)
 
 
@@ -50,3 +58,9 @@ def reorder_list(request):
     rows.sort(key=lambda r: (FLAG_ORDER[r["flag"]], -r["revenue"]))
 
     return render(request, "dashboard/reorder_list.html", {"rows": rows})
+
+
+def pareto_png(request):
+    """Serve the Pareto chart as a PNG image."""
+    sales = _demo_sales()
+    return HttpResponse(pareto_chart(sales), content_type="image/png")

@@ -88,3 +88,12 @@ a { color: var(--blue); }
 
 .flag-reorder { color: var(--orange); font-weight: 600; }
 .flag-risk { font-weight: 600; }
+
+.chart {
+  display: block;
+  max-width: 100%;
+  margin: 12px 0 24px;
+  background: #fff;
+  border: 1px solid var(--grid);
+  border-radius: 8px;
+}
