@@ -1,8 +1,10 @@
 import csv
-import uuid
+from functools import lru_cache
+from pathlib import Path
 
 import pandas as pd
 from django.conf import settings
+from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse
 from django.shortcuts import redirect, render
 
@@ -11,22 +13,18 @@ from ecom.cleaning import load_and_clean
 from ecom.engine import build_reorder_table
 
 from .forms import UploadForm
-from functools import lru_cache
-
-from django.contrib.auth.decorators import login_required
-
+from .models import Dataset
 from .roles import analyst_required
 
 FLAG_ORDER = {"Reorder now": 0, "At risk": 1, "OK": 2}
 DEMO_PATH = settings.BASE_DIR / "data" / "demo" / "demo_orders.csv"
-UPLOAD_DIR = settings.BASE_DIR / "uploads"
 
 
 def _dataset(request):
-    """Which file is this visitor using? Returns (path, label)."""
-    name = request.session.get("dataset_file")
-    if name and (UPLOAD_DIR / name).exists():
-        return UPLOAD_DIR / name, request.session.get("dataset_label", "Uploaded file")
+    """The active dataset shared by everyone. Returns (path, label)."""
+    ds = Dataset.objects.filter(is_active=True).first()
+    if ds and Path(ds.file.path).exists():
+        return Path(ds.file.path), f"Uploaded: {ds.name}"
     return DEMO_PATH, "Demo dataset (synthetic)"
 
 
@@ -136,40 +134,37 @@ def reorder_csv(request):
     return response
 
 
-@login_required
+@analyst_required
 def upload(request):
-    """Upload an orders CSV, check it, and make it this visitor's dataset."""
+    """Upload an orders CSV and make it the active dataset for everyone."""
     if request.method == "POST":
         form = UploadForm(request.POST, request.FILES)
         if form.is_valid():
             f = form.cleaned_data["file"]
-
-            UPLOAD_DIR.mkdir(exist_ok=True)
-            name = f"{uuid.uuid4().hex}.csv"
-            path = UPLOAD_DIR / name
-            with open(path, "wb") as out:
-                for chunk in f.chunks():
-                    out.write(chunk)
+            ds = Dataset(name=f.name, file=f, uploaded_by=request.user)
+            ds.save()  # this also writes the file to uploads/datasets/
+            path = Path(ds.file.path)
 
             try:
                 _analyse(path, path.stat().st_mtime)
             except Exception:
-                path.unlink()
+                ds.file.delete(save=False)
+                ds.delete()
                 form.add_error("file", "The columns look right, but the data "
                                        "could not be analysed. Check the date "
                                        "and number formats.")
             else:
-                request.session["dataset_file"] = name
-                request.session["dataset_label"] = f"Uploaded: {f.name}"
+                Dataset.objects.exclude(pk=ds.pk).update(is_active=False)
+                ds.is_active = True
+                ds.save()
                 return redirect("home")
     else:
         form = UploadForm()
     return render(request, "dashboard/upload.html", {"form": form})
 
 
-@login_required
+@analyst_required
 def use_demo(request):
-    """Switch back to the demo dataset."""
-    request.session.pop("dataset_file", None)
-    request.session.pop("dataset_label", None)
+    """Switch everyone back to the demo dataset."""
+    Dataset.objects.update(is_active=False)
     return redirect("home")
