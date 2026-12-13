@@ -1,0 +1,36 @@
+{% extends "dashboard/base.html" %}
+
+{% block title %}Customers{% endblock %}
+
+{% block content %}
+  <h1>Customers</h1>
+  <p class="subtitle">{{ dataset_label }}. Only customers with a customer ID are included.</p>
+
+  <h2>Customer segments</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Segment</th>
+        <th class="num">Customers</th>
+        <th class="num">% of customers</th>
+        <th class="num">% of revenue</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for s in segments %}
+        <tr>
+          <td>{{ s.name }}</td>
+          <td class="num">{{ s.customers }}</td>
+          <td class="num">{{ s.customer_share }}%</td>
+          <td class="num">{{ s.revenue_share }}%</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <h2>Cohort retention</h2>
+  <p class="subtitle">
+    Share of each first-order-month group that came back 1, 2, 3 months later.
+  </p>
+  <img class="chart" src="{% url 'cohort_png' %}" alt="Cohort retention heatmap">
+{% endblock %}

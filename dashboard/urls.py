@@ -9,4 +9,6 @@ urlpatterns = [
     path("reorder/export.csv", views.reorder_csv, name="reorder_csv"),
     path("upload/", views.upload, name="upload"),
     path("use-demo/", views.use_demo, name="use_demo"),
+    path("customers/", views.customers, name="customers"),
+    path("charts/cohort.png", views.cohort_png, name="cohort_png"),
 ]

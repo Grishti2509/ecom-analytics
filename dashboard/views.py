@@ -16,6 +16,9 @@ from .forms import UploadForm
 from .models import Dataset
 from .roles import analyst_required
 
+from ecom.charts import cohort_heatmap
+from ecom.customers import add_scores, cohort_retention, rfm_table, segment
+
 FLAG_ORDER = {"Reorder now": 0, "At risk": 1, "OK": 2}
 DEMO_PATH = settings.BASE_DIR / "data" / "demo" / "demo_orders.csv"
 
@@ -168,3 +171,39 @@ def use_demo(request):
     """Switch everyone back to the demo dataset."""
     Dataset.objects.update(is_active=False)
     return redirect("home")
+
+
+@login_required
+def customers(request):
+    """Customer segments (RFM) and cohort retention."""
+    sales, label = _load_sales(request)
+
+    rfm = add_scores(rfm_table(sales))
+    rfm["segment"] = rfm.apply(segment, axis=1)
+    summary = (
+        rfm.groupby("segment")
+        .agg(customers=("monetary", "size"), revenue=("monetary", "sum"))
+        .sort_values("revenue", ascending=False)
+    )
+    total_customers = summary["customers"].sum()
+    total_revenue = summary["revenue"].sum()
+
+    segments = [
+        {
+            "name": name,
+            "customers": int(r["customers"]),
+            "customer_share": round(100 * r["customers"] / total_customers, 1),
+            "revenue_share": round(100 * r["revenue"] / total_revenue, 1),
+        }
+        for name, r in summary.iterrows()
+    ]
+    context = {"dataset_label": label, "segments": segments}
+    return render(request, "dashboard/customers.html", context)
+
+
+@login_required
+def cohort_png(request):
+    """Serve the cohort retention heatmap as a PNG image."""
+    sales, _ = _load_sales(request)
+    png = cohort_heatmap(cohort_retention(sales))
+    return HttpResponse(png, content_type="image/png")
