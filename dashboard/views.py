@@ -1,12 +1,11 @@
 import pandas as pd
 from django.conf import settings
 from django.shortcuts import render
-
 from ecom.cleaning import load_and_clean
 from ecom.engine import build_reorder_table
 from django.http import HttpResponse
-
 from ecom.charts import pareto_chart
+from .forms import UploadForm
 import csv
 
 FLAG_ORDER = {"Reorder now": 0, "At risk": 1, "OK": 2}
@@ -105,3 +104,17 @@ def pareto_png(request):
     """Serve the Pareto chart as a PNG image."""
     sales = _demo_sales()
     return HttpResponse(pareto_chart(sales), content_type="image/png")
+
+
+def upload(request):
+    """Upload page: validate an orders CSV (analysis comes later)."""
+    n_rows = None
+    if request.method == "POST":
+        form = UploadForm(request.POST, request.FILES)
+        if form.is_valid():
+            f = form.cleaned_data["file"]
+            n_rows = len(pd.read_csv(
+                f, encoding="ISO-8859-1", usecols=["InvoiceNo"]))
+    else:
+        form = UploadForm()
+    return render(request, "dashboard/upload.html", {"form": form, "n_rows": n_rows})

@@ -1,0 +1,21 @@
+{% extends "dashboard/base.html" %}
+
+{% block title %}Upload data{% endblock %}
+
+{% block content %}
+  <h1>Upload data</h1>
+  <p class="subtitle">
+    Upload an orders CSV with these columns: InvoiceNo, StockCode, Description,
+    Quantity, InvoiceDate, UnitPrice, CustomerID, Country.
+  </p>
+
+  {% if n_rows is not None %}
+    <p class="notice">File looks good: {{ n_rows }} rows found.</p>
+  {% endif %}
+
+  <form method="post" enctype="multipart/form-data" class="upload-form">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit" class="button">Check file</button>
+  </form>
+{% endblock %}

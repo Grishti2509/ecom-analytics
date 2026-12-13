@@ -126,3 +126,12 @@ a { color: var(--blue); }
 .button.secondary:hover {
   background: #f2f2f2;
 }
+
+.notice {
+  padding: 10px 14px;
+  background: #eaf3fd;
+  border: 1px solid var(--blue);
+  border-radius: 6px;
+}
+.upload-form { margin-top: 16px; }
+.errorlist { color: var(--orange); padding-left: 0; list-style: none; }
