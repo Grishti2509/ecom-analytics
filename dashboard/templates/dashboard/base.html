@@ -10,11 +10,18 @@
 <body>
   <header class="topbar">
     <span class="brand">Inventory Optimizer</span>
-    <nav>
-      <a href="{% url 'home' %}">Overview</a>
-      <a href="{% url 'reorder_list' %}">Reorder list</a>
-      <a href="{% url 'upload' %}">Upload data</a>
-    </nav>
+    {% if user.is_authenticated %}
+      <nav>
+        <a href="{% url 'home' %}">Overview</a>
+        <a href="{% url 'reorder_list' %}">Reorder list</a>
+        <a href="{% url 'upload' %}">Upload data</a>
+      </nav>
+      <form method="post" action="{% url 'logout' %}" class="logout">
+        {% csrf_token %}
+        <span>{{ user.username }}</span>
+        <button type="submit" class="linkbutton">Log out</button>
+      </form>
+    {% endif %}
   </header>
 
   <main class="container">

@@ -135,3 +135,19 @@ a { color: var(--blue); }
 }
 .upload-form { margin-top: 16px; }
 .errorlist { color: var(--orange); padding-left: 0; list-style: none; }
+
+.topbar .logout {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--muted);
+}
+.linkbutton {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--blue);
+  font-size: 1rem;
+  cursor: pointer;
+}

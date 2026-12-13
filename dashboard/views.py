@@ -13,6 +13,8 @@ from ecom.engine import build_reorder_table
 from .forms import UploadForm
 from functools import lru_cache
 
+from django.contrib.auth.decorators import login_required
+
 FLAG_ORDER = {"Reorder now": 0, "At risk": 1, "OK": 2}
 DEMO_PATH = settings.BASE_DIR / "data" / "demo" / "demo_orders.csv"
 UPLOAD_DIR = settings.BASE_DIR / "uploads"
@@ -44,6 +46,7 @@ def _load_sales(request):
     return sales, label
 
 
+@login_required
 def home(request):
     """Overview: summary counts for the current dataset."""
     sales, table, label = _load_table(request)
@@ -56,6 +59,7 @@ def home(request):
     return render(request, "dashboard/home.html", context)
 
 
+@login_required
 def pareto_png(request):
     """Serve the Pareto chart as a PNG image."""
     sales, _ = _load_sales(request)
@@ -94,6 +98,7 @@ def _reorder_rows(request):
     return rows, flag, abc
 
 
+@login_required
 def reorder_list(request):
     """Table of products with filters, most urgent first."""
     rows, flag, abc = _reorder_rows(request)
@@ -107,6 +112,7 @@ def reorder_list(request):
     return render(request, "dashboard/reorder_list.html", context)
 
 
+@login_required
 def reorder_csv(request):
     """Download the (filtered) reorder list as a CSV file."""
     rows, _, _ = _reorder_rows(request)
@@ -128,6 +134,7 @@ def reorder_csv(request):
     return response
 
 
+@login_required
 def upload(request):
     """Upload an orders CSV, check it, and make it this visitor's dataset."""
     if request.method == "POST":
@@ -158,6 +165,7 @@ def upload(request):
     return render(request, "dashboard/upload.html", {"form": form})
 
 
+@login_required
 def use_demo(request):
     """Switch back to the demo dataset."""
     request.session.pop("dataset_file", None)
