@@ -1,19 +1,21 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <title>Inventory dashboard</title>
-</head>
-<body>
-  <h1>Inventory dashboard</h1>
-  <p><a href="{% url 'reorder_list' %}">View full reorder list</a></p>
-  <p>Demo dataset (synthetic): {{ n_rows }} order lines, {{ n_products }} products analysed.</p>
+{% extends "dashboard/base.html" %}
 
-  <h2>Products by flag</h2>
-  <ul>
+{% block title %}Overview{% endblock %}
+
+{% block content %}
+  <h1>Overview</h1>
+  <p class="subtitle">
+    Demo dataset (synthetic): {{ n_rows }} order lines, {{ n_products }} products analysed.
+  </p>
+
+  <div class="cards">
     {% for flag, count in flag_counts.items %}
-      <li>{{ flag }}: {{ count }}</li>
+      <div class="card {% if flag == 'Reorder now' %}urgent{% endif %}">
+        <div class="label">{{ flag }}</div>
+        <div class="value">{{ count }}</div>
+      </div>
     {% endfor %}
-  </ul>
-</body>
-</html>
+  </div>
+
+  <p><a class="button" href="{% url 'reorder_list' %}">View full reorder list &rarr;</a></p>
+  {% endblock %}

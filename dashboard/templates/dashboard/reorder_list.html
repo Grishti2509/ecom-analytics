@@ -1,19 +1,24 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <title>Reorder list</title>
-</head>
-<body>
-  <p><a href="{% url 'home' %}">&larr; Back to dashboard</a></p>
-  <h1>Reorder list</h1>
+{% extends "dashboard/base.html" %}
 
-  <table border="1" cellpadding="4">
+{% block title %}Reorder list{% endblock %}
+
+{% block content %}
+  <h1>Reorder list</h1>
+  <p class="subtitle">Most urgent products first, then by revenue.</p>
+
+  <table>
     <thead>
       <tr>
-        <th>SKU</th><th>Class</th><th>Flag</th><th>Stock</th><th>On order</th>
-        <th>Reorder point</th><th>Order qty</th><th>Cover (weeks)</th>
-        <th>Projected stockout</th><th>Revenue</th>
+        <th>SKU</th>
+        <th>Class</th>
+        <th>Flag</th>
+        <th class="num">Stock</th>
+        <th class="num">On order</th>
+        <th class="num">Reorder point</th>
+        <th class="num">Order qty</th>
+        <th class="num">Cover (weeks)</th>
+        <th>Projected stockout</th>
+        <th class="num">Revenue</th>
       </tr>
     </thead>
     <tbody>
@@ -21,17 +26,16 @@
         <tr>
           <td>{{ r.sku }}</td>
           <td>{{ r.abc }}</td>
-          <td>{{ r.flag }}</td>
-          <td>{{ r.stock|floatformat:0 }}</td>
-          <td>{{ r.on_order|floatformat:0 }}</td>
-          <td>{{ r.reorder_point|floatformat:0 }}</td>
-          <td>{{ r.order_qty|floatformat:0 }}</td>
-          <td>{{ r.cover_weeks|floatformat:1 }}</td>
+          <td class="{% if r.flag == 'Reorder now' %}flag-reorder{% elif r.flag == 'At risk' %}flag-risk{% endif %}">{{ r.flag }}</td>
+          <td class="num">{{ r.stock|floatformat:0 }}</td>
+          <td class="num">{{ r.on_order|floatformat:0 }}</td>
+          <td class="num">{{ r.reorder_point|floatformat:0 }}</td>
+          <td class="num">{{ r.order_qty|floatformat:0 }}</td>
+          <td class="num">{{ r.cover_weeks|floatformat:1 }}</td>
           <td>{{ r.stockout_date|date:"d M Y"|default:"-" }}</td>
-          <td>{{ r.revenue }}</td>
+          <td class="num">{{ r.revenue }}</td>
         </tr>
       {% endfor %}
     </tbody>
   </table>
-</body>
-</html>
+{% endblock %}
