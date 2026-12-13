@@ -14,7 +14,9 @@
       <nav>
         <a href="{% url 'home' %}">Overview</a>
         <a href="{% url 'reorder_list' %}">Reorder list</a>
-        <a href="{% url 'upload' %}">Upload data</a>
+        {% if is_analyst %}
+          <a href="{% url 'upload' %}">Upload data</a>
+        {% endif %}
       </nav>
       <form method="post" action="{% url 'logout' %}" class="logout">
         {% csrf_token %}

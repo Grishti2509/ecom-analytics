@@ -15,6 +15,8 @@ from functools import lru_cache
 
 from django.contrib.auth.decorators import login_required
 
+from .roles import analyst_required
+
 FLAG_ORDER = {"Reorder now": 0, "At risk": 1, "OK": 2}
 DEMO_PATH = settings.BASE_DIR / "data" / "demo" / "demo_orders.csv"
 UPLOAD_DIR = settings.BASE_DIR / "uploads"
