@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Inventory dashboard</title>
+</head>
+<body>
+  <h1>Inventory dashboard</h1>
+  <p>Demo dataset (synthetic): {{ n_rows }} order lines, {{ n_products }} products analysed.</p>
+
+  <h2>Products by flag</h2>
+  <ul>
+    {% for flag, count in flag_counts.items %}
+      <li>{{ flag }}: {{ count }}</li>
+    {% endfor %}
+  </ul>
+</body>
+</html>
