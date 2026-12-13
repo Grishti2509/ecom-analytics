@@ -6,4 +6,5 @@ urlpatterns = [
     path("", views.home, name="home"),
     path("reorder/", views.reorder_list, name="reorder_list"),
     path("charts/pareto.png", views.pareto_png, name="pareto_png"),
+    path("reorder/export.csv", views.reorder_csv, name="reorder_csv"),
 ]

@@ -6,6 +6,11 @@
   <h1>Reorder list</h1>
   <p class="subtitle">Most urgent products first, then by revenue.</p>
 
+    <p>
+    <a class="button secondary"
+       href="{% url 'reorder_csv' %}?{{ request.GET.urlencode }}">Download CSV</a>
+  </p>
+  
     <form method="get" class="filters">
     <label>Flag
       <select name="flag">

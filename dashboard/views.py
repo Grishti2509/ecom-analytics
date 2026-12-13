@@ -7,6 +7,7 @@ from ecom.engine import build_reorder_table
 from django.http import HttpResponse
 
 from ecom.charts import pareto_chart
+import csv
 
 FLAG_ORDER = {"Reorder now": 0, "At risk": 1, "OK": 2}
 
@@ -34,8 +35,9 @@ def home(request):
     return render(request, "dashboard/home.html", context)
 
 
-def reorder_list(request):
-    """Table of every product with its flag, most urgent first."""
+def _reorder_rows(request):
+    """Build the reorder rows, apply the filters from the URL.
+    Returns (rows, flag, abc)."""
     _, table = _demo_table()
 
     rows = []
@@ -54,14 +56,20 @@ def reorder_list(request):
             "revenue": round(row["revenue"]),
         })
 
-    # most urgent flag first, then biggest revenue first
     rows.sort(key=lambda r: (FLAG_ORDER[r["flag"]], -r["revenue"]))
+
     flag = request.GET.get("flag", "")
     abc = request.GET.get("abc", "")
     if flag:
         rows = [r for r in rows if r["flag"] == flag]
     if abc:
         rows = [r for r in rows if r["abc"] == abc]
+    return rows, flag, abc
+
+
+def reorder_list(request):
+    """Table of products with filters, most urgent first."""
+    rows, flag, abc = _reorder_rows(request)
     context = {
         "rows": rows,
         "flag": flag,
@@ -70,6 +78,27 @@ def reorder_list(request):
         "abc_choices": ["A", "B", "C"],
     }
     return render(request, "dashboard/reorder_list.html", context)
+
+
+def reorder_csv(request):
+    """Download the (filtered) reorder list as a CSV file."""
+    rows, _, _ = _reorder_rows(request)
+
+    response = HttpResponse(content_type="text/csv")
+    response["Content-Disposition"] = 'attachment; filename="reorder_list.csv"'
+
+    writer = csv.writer(response)
+    writer.writerow([
+        "sku", "class", "flag", "stock", "on_order", "reorder_point",
+        "order_qty", "cover_weeks", "projected_stockout", "revenue",
+    ])
+    for r in rows:
+        writer.writerow([
+            r["sku"], r["abc"], r["flag"], r["stock"], r["on_order"],
+            r["reorder_point"], r["order_qty"], r["cover_weeks"],
+            r["stockout_date"] or "", r["revenue"],
+        ])
+    return response
 
 
 def pareto_png(request):
