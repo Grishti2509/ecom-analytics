@@ -11,6 +11,7 @@ from ecom.cleaning import load_and_clean
 from ecom.engine import build_reorder_table
 
 from .forms import UploadForm
+from functools import lru_cache
 
 FLAG_ORDER = {"Reorder now": 0, "At risk": 1, "OK": 2}
 DEMO_PATH = settings.BASE_DIR / "data" / "demo" / "demo_orders.csv"
@@ -25,14 +26,22 @@ def _dataset(request):
     return DEMO_PATH, "Demo dataset (synthetic)"
 
 
-def _load_sales(request):
-    path, label = _dataset(request)
-    return load_and_clean(path), label
+@lru_cache(maxsize=3)
+def _analyse(path, mtime):
+    """Clean the file and run the engine. Cached per (file, modified time)."""
+    sales = load_and_clean(path)
+    return sales, build_reorder_table(sales)
 
 
 def _load_table(request):
-    sales, label = _load_sales(request)
-    return sales, build_reorder_table(sales), label
+    path, label = _dataset(request)
+    sales, table = _analyse(path, path.stat().st_mtime)
+    return sales, table, label
+
+
+def _load_sales(request):
+    sales, _, label = _load_table(request)
+    return sales, label
 
 
 def home(request):
@@ -134,7 +143,7 @@ def upload(request):
                     out.write(chunk)
 
             try:
-                build_reorder_table(load_and_clean(path))
+                _analyse(path, path.stat().st_mtime)
             except Exception:
                 path.unlink()
                 form.add_error("file", "The columns look right, but the data "
