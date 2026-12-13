@@ -9,9 +9,7 @@
     Quantity, InvoiceDate, UnitPrice, CustomerID, Country.
   </p>
 
-  {% if n_rows is not None %}
-    <p class="notice">File looks good: {{ n_rows }} rows found.</p>
-  {% endif %}
+    <p><a class="button secondary" href="{% url 'use_demo' %}">Use demo dataset</a></p>
 
   <form method="post" enctype="multipart/form-data" class="upload-form">
     {% csrf_token %}

@@ -8,4 +8,5 @@ urlpatterns = [
     path("charts/pareto.png", views.pareto_png, name="pareto_png"),
     path("reorder/export.csv", views.reorder_csv, name="reorder_csv"),
     path("upload/", views.upload, name="upload"),
+    path("use-demo/", views.use_demo, name="use_demo"),
 ]
