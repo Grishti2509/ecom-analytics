@@ -2,26 +2,23 @@ import csv
 from functools import lru_cache
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
-from django.http import HttpResponse
+from django.http import Http404, HttpResponse
 from django.shortcuts import redirect, render
 
-from ecom.charts import pareto_chart
+from ecom.backtest import backtest_summary
+from ecom.charts import backtest_chart, cohort_heatmap, demand_chart, pareto_chart
 from ecom.cleaning import load_and_clean
+from ecom.customers import add_scores, cohort_retention, rfm_table, segment
 from ecom.engine import build_reorder_table
+from ecom.inventory import weekly_demand_table
 
 from .forms import UploadForm
 from .models import Dataset
 from .roles import analyst_required
-
-from ecom.charts import cohort_heatmap
-from ecom.customers import add_scores, cohort_retention, rfm_table, segment
-
-from django.http import Http404, HttpResponse
-from ecom.charts import cohort_heatmap, demand_chart, pareto_chart
-from ecom.inventory import weekly_demand_table
 
 FLAG_ORDER = {"Reorder now": 0, "At risk": 1, "OK": 2}
 DEMO_PATH = settings.BASE_DIR / "data" / "demo" / "demo_orders.csv"
@@ -47,6 +44,13 @@ def _weekly(path, mtime):
     """Weekly demand table (one column per product). Cached like _analyse."""
     sales, _ = _analyse(path, mtime)
     return weekly_demand_table(sales)
+
+
+@lru_cache(maxsize=3)
+def _backtest(path, mtime):
+    """Backtest summary table. Cached like _analyse (this one is slow)."""
+    sales, _ = _analyse(path, mtime)
+    return backtest_summary(sales)
 
 
 def _load_table(request):
@@ -242,3 +246,41 @@ def demand_png(request, sku):
     if sku not in weekly.columns:
         raise Http404("No such product in this dataset.")
     return HttpResponse(demand_chart(weekly[sku], sku), content_type="image/png")
+
+
+@login_required
+def backtest(request):
+    """Backtest: dynamic policy vs fixed-buffer rules."""
+    path, label = _dataset(request)
+    summary = _backtest(path, path.stat().st_mtime)
+
+    dyn = summary[summary["kind"] == "dynamic"].iloc[0]
+    static = summary[summary["kind"] == "static"]
+
+    # Fill rate a fixed rule gets at the dynamic policy's cost (only if tested
+    # fixed rules reach that cost; otherwise we'd be guessing).
+    same_cost_fill = None
+    if dyn["holding_cost"] <= static["holding_cost"].max():
+        same_cost_fill = round(100 * float(np.interp(
+            dyn["holding_cost"], static["holding_cost"], static["fill_rate"])), 1)
+
+    context = {
+        "dataset_label": label,
+        "dyn_fill": round(100 * dyn["fill_rate"], 1),
+        "dyn_cost": round(dyn["holding_cost"]),
+        "same_cost_fill": same_cost_fill,
+        "rows": [
+            {"policy": r["policy"], "cost": round(r["holding_cost"]),
+             "fill": round(100 * r["fill_rate"], 1)}
+            for _, r in summary.iterrows()
+        ],
+    }
+    return render(request, "dashboard/backtest.html", context)
+
+
+@login_required
+def backtest_png(request):
+    """Serve the backtest chart as a PNG image."""
+    path, _ = _dataset(request)
+    summary = _backtest(path, path.stat().st_mtime)
+    return HttpResponse(backtest_chart(summary), content_type="image/png")

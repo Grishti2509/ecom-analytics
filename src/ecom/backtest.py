@@ -1,6 +1,9 @@
 """Weekly inventory simulation to compare reorder policies."""
 import numpy as np
 from statistics import NormalDist
+import pandas as pd
+
+from .inventory import weekly_demand_table
 
 START = 12   # first week we simulate (the 8-week forecasts need history first)
 
@@ -78,3 +81,45 @@ def next_week_targets(demand, lead_time=1, service_level=0.95, window=4, use_med
     next_forecast = last.median() if use_median else last.mean()
     rop = next_forecast * lead_time + z * sigma * np.sqrt(lead_time)
     return next_forecast, rop, rop + next_forecast
+
+
+def backtest_summary(sales, lead_time=1, holding_rate=0.20, service_level=0.98,
+                     window=8, use_median=True, static_buffers=range(0, 7),
+                     min_selling_weeks=20):
+    """Backtest the dynamic policy and fixed-buffer rules on every product.
+
+    Returns one row per policy with total holding cost (assumed holding_rate
+    of stock value per year) and overall fill rate.
+    """
+    weekly = weekly_demand_table(sales)
+    selling_weeks = (weekly > 0).sum()
+    weekly = weekly[selling_weeks[selling_weeks >= min_selling_weeks].index]
+    price = sales.groupby("sku")["unit_price"].median()
+
+    def run(policy):
+        total_demand = total_short = stock_value = 0.0
+        for sku in weekly.columns:
+            demand = weekly[sku]
+            rop, order_up_to = policy(demand)
+            r = simulate(demand.iloc[START:], rop[START:],
+                         order_up_to[START:], lead_time=lead_time)
+            d = demand.iloc[START:].sum()
+            total_demand += d
+            total_short += (1 - r["fill_rate"]) * d
+            stock_value += r["avg_stock"] * price[sku]
+        return stock_value * holding_rate, 1 - total_short / total_demand
+
+    rows = []
+    cost, fill = run(lambda d: dynamic_policy(
+        d, lead_time=lead_time, service_level=service_level,
+        window=window, use_median=use_median))
+    rows.append({"policy": "Dynamic (this system)", "kind": "dynamic",
+                 "holding_cost": cost, "fill_rate": fill})
+
+    for w in static_buffers:
+        cost, fill = run(lambda d, w=w: static_policy(
+            d, lead_time=lead_time, extra_weeks=w))
+        rows.append({"policy": f"Fixed rule, +{w} weeks buffer", "kind": "static",
+                     "holding_cost": cost, "fill_rate": fill})
+
+    return pd.DataFrame(rows)

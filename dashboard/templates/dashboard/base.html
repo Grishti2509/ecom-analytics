@@ -15,6 +15,7 @@
         <a href="{% url 'home' %}">Overview</a>
         <a href="{% url 'reorder_list' %}">Reorder list</a>
         <a href="{% url 'customers' %}">Customers</a>
+        <a href="{% url 'backtest' %}">Backtest</a>
         {% if is_analyst %}
           <a href="{% url 'upload' %}">Upload data</a>
         {% endif %}

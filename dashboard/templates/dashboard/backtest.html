@@ -1,0 +1,54 @@
+{% extends "dashboard/base.html" %}
+
+{% block title %}Backtest{% endblock %}
+
+{% block content %}
+  <h1>Backtest</h1>
+  <p class="subtitle">
+    {{ dataset_label }}. Each product's last year of weekly demand is replayed
+    week by week under each reorder rule.
+  </p>
+
+  <div class="cards">
+    <div class="card">
+      <div class="label">Dynamic policy: demand supplied</div>
+      <div class="value">{{ dyn_fill }}%</div>
+    </div>
+    <div class="card">
+      <div class="label">Dynamic policy: yearly holding cost</div>
+      <div class="value">&pound;{{ dyn_cost }}</div>
+    </div>
+    {% if same_cost_fill is not None %}
+      <div class="card">
+        <div class="label">Fixed rule at the same cost</div>
+        <div class="value">{{ same_cost_fill }}%</div>
+      </div>
+    {% endif %}
+  </div>
+
+  <img class="chart" src="{% url 'backtest_png' %}" alt="Fill rate against holding cost">
+
+  <h2>All policies</h2>
+  <table>
+    <thead>
+      <tr><th>Policy</th><th class="num">Holding cost / year</th><th class="num">Demand supplied</th></tr>
+    </thead>
+    <tbody>
+      {% for r in rows %}
+        <tr>
+          <td>{{ r.policy }}</td>
+          <td class="num">&pound;{{ r.cost }}</td>
+          <td class="num">{{ r.fill }}%</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <h2>Assumptions</h2>
+  <ul class="subtitle">
+    <li>Stock on hand is simulated, because the dataset contains no inventory records.</li>
+    <li>Supplier lead time is 1 week. Holding cost is 20% of stock value per year, using each product's median price.</li>
+    <li>Only products with at least 20 selling weeks are included. Demand is lumpy, so real fill rates fall below the target service level.</li>
+    <li>One year of data cannot show how demand behaves after a full seasonal cycle.</li>
+  </ul>
+{% endblock %}

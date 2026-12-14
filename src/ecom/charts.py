@@ -139,3 +139,36 @@ def pareto_chart(sales):
 
     fig.tight_layout()
     return fig_to_png(fig)
+
+
+def backtest_chart(summary):
+    """Fill rate against yearly holding cost: fixed-buffer rules vs the dynamic policy."""
+    static = summary[summary["kind"] == "static"]
+    dyn = summary[summary["kind"] == "dynamic"].iloc[0]
+
+    fig = Figure(figsize=(10, 5))
+    ax = fig.subplots()
+
+    ax.plot(static["holding_cost"] / 1000, static["fill_rate"] * 100,
+            color="#666666", linewidth=2, marker="o", markersize=7,
+            label="Fixed buffer rules (0 to 6 weeks)")
+    for weeks, (_, r) in enumerate(static.iterrows()):
+        ax.annotate(f"+{weeks}w", (r["holding_cost"] / 1000, r["fill_rate"] * 100),
+                    textcoords="offset points", xytext=(0, -16),
+                    ha="center", fontsize=9, color="#666666")
+
+    ax.plot(dyn["holding_cost"] / 1000, dyn["fill_rate"] * 100,
+            linestyle="none", marker="o", markersize=12, color="#257de0",
+            markeredgecolor="white", markeredgewidth=2,
+            label="Dynamic policy (this system)")
+
+    ax.set_title("Demand supplied from stock vs. holding cost", loc="left")
+    ax.set_xlabel("Yearly holding cost (£ thousands)")
+    ax.set_ylabel("Demand supplied from stock (%)")
+    ax.set_ylim(0, 100)
+    ax.grid(color="#e6e6e6", linewidth=0.8)
+    ax.set_axisbelow(True)
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
+    ax.legend(frameon=False, loc="lower right")
+    return fig_to_png(fig)

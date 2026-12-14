@@ -23,10 +23,10 @@ Built with Pandas, NumPy and Matplotlib. A Django dashboard is in progress.
   make about 60%.
 - Customer revenue is just as concentrated: the top 10% of customers bring in
   about 60% of revenue, and the "Champions" segment (26% of customers) brings in 68%.
-- Backtest: at about £73k a year in holding cost, the dynamic reorder policy
-  supplied 80% of demand, against about 63% for a fixed-buffer rule at the same
-  cost (interpolated between 2 and 3 weeks of buffer). A fixed rule needed about
-  twice the cost to reach 71%.
+- Backtest: at about £60k a year in holding cost, the dynamic reorder policy
+  supplied about 78% of demand, against about 60% for a fixed-buffer rule at the
+  same cost (interpolated between 2 and 3 weeks of buffer). No fixed rule up to
+  6 weeks of buffer (about £152k a year) got above 71%.
 - Cohort retention: about 14% to 24% of new customers order again in their second
   month, and roughly 20% to 27% are still buying in later months. Retention rises
   for every cohort in November, so the calendar matters as well as customer age.

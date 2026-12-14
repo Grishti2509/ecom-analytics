@@ -13,4 +13,6 @@ urlpatterns = [
     path("charts/cohort.png", views.cohort_png, name="cohort_png"),
     path("product/<str:sku>/", views.product_detail, name="product"),
     path("charts/demand/<str:sku>.png", views.demand_png, name="demand_png"),
+    path("backtest/", views.backtest, name="backtest"),
+    path("charts/backtest.png", views.backtest_png, name="backtest_png"),
 ]
