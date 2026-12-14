@@ -46,8 +46,8 @@ def demand_chart(demand, sku):
             linewidth=2, label="Weekly demand")
     ax.plot(rolling.index, rolling.values, color=ORANGE, linewidth=2,
             label="4-week rolling average")
-    ax.legend(frameon=False, loc="upper left", labelcolor=MUTED)
-
+    ax.legend(frameon=True, facecolor="white", edgecolor="none",
+              framealpha=1, loc="upper left", labelcolor=MUTED)
     ax.set_title(
         f"Weekly demand for product {sku}", loc="left", color=INK, fontsize=14)
     ax.set_ylabel("Units sold per week", color=MUTED)
