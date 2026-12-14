@@ -54,7 +54,7 @@
     <tbody>
       {% for r in rows %}
         <tr>
-          <td>{{ r.sku }}</td>
+          <td><a href="{% url 'product' r.sku %}">{{ r.sku }}</a></td>
           <td>{{ r.abc }}</td>
           <td class="{% if r.flag == 'Reorder now' %}flag-reorder{% elif r.flag == 'At risk' %}flag-risk{% endif %}">{{ r.flag }}</td>
           <td class="num">{{ r.stock|floatformat:0 }}</td>

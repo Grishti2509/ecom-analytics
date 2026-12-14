@@ -11,4 +11,6 @@ urlpatterns = [
     path("use-demo/", views.use_demo, name="use_demo"),
     path("customers/", views.customers, name="customers"),
     path("charts/cohort.png", views.cohort_png, name="cohort_png"),
+    path("product/<str:sku>/", views.product_detail, name="product"),
+    path("charts/demand/<str:sku>.png", views.demand_png, name="demand_png"),
 ]

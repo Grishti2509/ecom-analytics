@@ -1,0 +1,38 @@
+{% extends "dashboard/base.html" %}
+
+{% block title %}Product {{ p.sku }}{% endblock %}
+
+{% block content %}
+  <p><a href="{% url 'reorder_list' %}">&larr; Reorder list</a></p>
+  <h1>Product {{ p.sku }}</h1>
+  <p class="subtitle">{{ dataset_label }}. Class {{ p.abc }}.</p>
+
+  <div class="cards">
+    <div class="card {% if p.flag == 'Reorder now' %}urgent{% endif %}">
+      <div class="label">Flag</div>
+      <div class="value">{{ p.flag }}</div>
+    </div>
+    <div class="card">
+      <div class="label">Stock on hand</div>
+      <div class="value">{{ p.stock|floatformat:0 }}</div>
+    </div>
+    <div class="card">
+      <div class="label">Reorder point</div>
+      <div class="value">{{ p.reorder_point|floatformat:0 }}</div>
+    </div>
+    <div class="card">
+      <div class="label">Suggested order</div>
+      <div class="value">{{ p.order_qty|floatformat:0 }}</div>
+    </div>
+  </div>
+
+  <p>
+    On order: {{ p.on_order|floatformat:0 }} &middot;
+    Forecast per week: {{ p.forecast_week|floatformat:0 }} &middot;
+    Cover: {{ p.cover_weeks|floatformat:1 }} weeks &middot;
+    Projected stockout: {{ p.stockout_date|date:"d M Y"|default:"none" }}
+  </p>
+
+  <h2>Weekly demand</h2>
+  <img class="chart" src="{% url 'demand_png' p.sku %}" alt="Weekly demand for {{ p.sku }}">
+{% endblock %}

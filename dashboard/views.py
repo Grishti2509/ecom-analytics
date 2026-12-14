@@ -19,6 +19,10 @@ from .roles import analyst_required
 from ecom.charts import cohort_heatmap
 from ecom.customers import add_scores, cohort_retention, rfm_table, segment
 
+from django.http import Http404, HttpResponse
+from ecom.charts import cohort_heatmap, demand_chart, pareto_chart
+from ecom.inventory import weekly_demand_table
+
 FLAG_ORDER = {"Reorder now": 0, "At risk": 1, "OK": 2}
 DEMO_PATH = settings.BASE_DIR / "data" / "demo" / "demo_orders.csv"
 
@@ -36,6 +40,13 @@ def _analyse(path, mtime):
     """Clean the file and run the engine. Cached per (file, modified time)."""
     sales = load_and_clean(path)
     return sales, build_reorder_table(sales)
+
+
+@lru_cache(maxsize=3)
+def _weekly(path, mtime):
+    """Weekly demand table (one column per product). Cached like _analyse."""
+    sales, _ = _analyse(path, mtime)
+    return weekly_demand_table(sales)
 
 
 def _load_table(request):
@@ -69,26 +80,30 @@ def pareto_png(request):
     return HttpResponse(pareto_chart(sales), content_type="image/png")
 
 
+def _row(sku, row):
+    """One product's numbers, rounded for display."""
+    stockout = row["stockout_date"]
+    return {
+        "sku": sku,
+        "abc": row["abc"],
+        "flag": row["flag"],
+        "stock": round(row["stock"], 1),
+        "on_order": round(row["on_order"], 1),
+        "forecast_week": round(row["forecast_week"], 1),
+        "reorder_point": round(row["reorder_point"], 1),
+        "order_qty": round(row["order_qty"], 1),
+        "cover_weeks": round(row["cover_weeks"], 1),
+        "stockout_date": None if pd.isna(stockout) else stockout.date(),
+        "revenue": round(row["revenue"]),
+    }
+
+
 def _reorder_rows(request):
     """Build the reorder rows and apply the URL filters.
     Returns (rows, flag, abc)."""
     _, table, _ = _load_table(request)
 
-    rows = []
-    for sku, row in table.iterrows():
-        stockout = row["stockout_date"]
-        rows.append({
-            "sku": sku,
-            "abc": row["abc"],
-            "flag": row["flag"],
-            "stock": round(row["stock"], 1),
-            "on_order": round(row["on_order"], 1),
-            "reorder_point": round(row["reorder_point"], 1),
-            "order_qty": round(row["order_qty"], 1),
-            "cover_weeks": round(row["cover_weeks"], 1),
-            "stockout_date": None if pd.isna(stockout) else stockout.date(),
-            "revenue": round(row["revenue"]),
-        })
+    rows = [_row(sku, row) for sku, row in table.iterrows()]
 
     rows.sort(key=lambda r: (FLAG_ORDER[r["flag"]], -r["revenue"]))
 
@@ -207,3 +222,23 @@ def cohort_png(request):
     sales, _ = _load_sales(request)
     png = cohort_heatmap(cohort_retention(sales))
     return HttpResponse(png, content_type="image/png")
+
+
+@login_required
+def product_detail(request, sku):
+    """One product: its numbers and its demand chart."""
+    _, table, label = _load_table(request)
+    if sku not in table.index:
+        raise Http404("No such product in this dataset.")
+    context = {"dataset_label": label, "p": _row(sku, table.loc[sku])}
+    return render(request, "dashboard/product.html", context)
+
+
+@login_required
+def demand_png(request, sku):
+    """Serve one product's weekly demand chart as a PNG image."""
+    path, _ = _dataset(request)
+    weekly = _weekly(path, path.stat().st_mtime)
+    if sku not in weekly.columns:
+        raise Http404("No such product in this dataset.")
+    return HttpResponse(demand_chart(weekly[sku], sku), content_type="image/png")
